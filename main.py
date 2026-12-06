@@ -92,6 +92,7 @@ def W(x):
   if len(x)==32:return tuple(map(int,x))
   if len(x)==64:return tuple(int(x[r*8+c]) for r in range(8) for c in range(8) if(r+c)%2)
 def main():
+ if '--version' in sys.argv:print('tiny-checkers 1.1');return
  u=os.environ.get('MAKEFUN_ENV_URL','').rstrip('/')
  if u:
   try:d=H(u)
