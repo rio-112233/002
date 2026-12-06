@@ -1,4 +1,4 @@
-import os,sys,json,urllib.request,time as T
+import os,sys,json,urllib.request
 def S(r,c):return r*4+c//2 if 0<=r<8 and 0<=c<8 and(r+c)%2 else -1
 def R(i):
  r=i//4;return r,2*(i%4)+(1 if r%2==0 else 0)
@@ -68,19 +68,22 @@ def G(b,s,d,a,e,pl):
 def B(b,s):
  global D;D={};N[0]=0;z=-10**9;q=None;m=M(b,s)
  if not m:return None
- m.sort(key=lambda p:(-len(p),p))
+ if len(m)==1:return m[0]
  for d in (2,4,6,8,10):
-  N[0]=0
+  N[0]=0;z2=-10**9;q2=None;m.sort(key=lambda p:(p!=q,-len(p),p))
   try:
    for p in m:
     y=-G(A(b,p),-s,d-1,-10**9,10**9,1)
-    if y>z:z,q=y,p
-  except StopIteration:break
+    if y>z2:z2,q2=y,p
+  except StopIteration:pass
+  else:z,q=z2,q2
   if N[0]>=12000:break
  return q
 def H(u,d=None):
- q=urllib.request.Request(u,data=json.dumps(d).encode() if d is not None else None,headers={'Content-Type':'application/json'})
- with urllib.request.urlopen(q,timeout=10) as r:return json.loads(r.read() or b'{}')
+ try:
+  q=urllib.request.Request(u,data=json.dumps(d).encode() if d is not None else None,headers={'Content-Type':'application/json'})
+  with urllib.request.urlopen(q,timeout=10) as r:return json.loads(r.read() or b'{}')
+ except Exception:return {}
 def W(x):
  if isinstance(x,dict):
   for k in ('board','position','squares','state'):
@@ -95,26 +98,15 @@ def main():
  if '--version' in sys.argv:print('tiny-checkers 1.1');return
  u=os.environ.get('MAKEFUN_ENV_URL','').rstrip('/')
  if u:
-  try:d=H(u)
-  except Exception:d={}
-  b=W(d);me=str(d.get('you')or d.get('side')or 'white');s=1 if me[0] in 'wW' else -1
-  if b is not None:
-   while True:
-    t=str(d.get('turn')or d.get('to_move')or me)
-    if d.get('game_over')or d.get('winner'):break
-    if t[0] not in (me[0],'w' if s>0 else 'b'):
-     T.sleep(.5)
-     try:d=H(u)
-     except Exception:break
-     b=W(d)or b;continue
-    p=B(b,s)
-    if not p:break
-    try:d=H(u+'/move',{'move':F(p)})
-    except Exception:
-     try:d=H(u,{'move':F(p)})
-     except Exception:break
-    b=W(d)or b
-   return
+  while 1:
+   d=H(u+'/game',{})
+   if not d or d.get('status')=='done':return
+   if d.get('status')!='your_move':continue
+   t=d.get('position','').split()
+   if len(t)<2:return
+   b=tuple({'b':1,'B':2,'w':-1,'W':-2}.get(t[0][(7-R(i)[0])*4+R(i)[1]//2],0)for i in range(32))
+   p=B(b,1 if d.get('colour')=='black' else -1)
+   H(u+'/move' if p else u+'/resign',{'game':d['game'],'move':F(p)}if p else{'game':d['game']})
  d=sys.stdin.read().strip()
  if d:
   b=W(d)
